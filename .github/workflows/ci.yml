@@ -24,9 +24,9 @@ jobs:
           java-version: '25'
           cache: maven
           cache-dependency-path: backend/${{ matrix.service }}/pom.xml
-      # The generated contextLoads tests need the full stack (config server, Mongo,
-      # RabbitMQ, Postgres), so CI only verifies that each service compiles and packages.
-      - run: ./mvnw -B -ntp verify -DskipTests
+      # Tests are hermetic: controllers run as @WebMvcTest slices and all collaborators
+      # (PostgreSQL, MongoDB, RabbitMQ, Keycloak, Gemini) are mocked, so no services are needed.
+      - run: ./mvnw -B -ntp verify
 
   frontend:
     name: Build frontend
