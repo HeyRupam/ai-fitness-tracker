@@ -277,7 +277,7 @@ done
 | `userservice` | 7 | Registration endpoint (success + bean-validation rejections), idempotent re-registration, profile lookup |
 | `activityservice` | 7 | Activity saved and published to RabbitMQ, invalid user rejected, broker failure tolerated, `X-User-ID` header handling |
 | `aiservice` | 6 | Gemini response parsing, fallback recommendation on failure, RabbitMQ listener persisting a recommendation |
-| `gateway` | 4 | `KeycloakUserSyncFilter` derives `X-User-ID` from the JWT and auto-registers unknown users |
+| `gateway` | 8 | `KeycloakUserSyncFilter` derives `X-User-ID` from the JWT and auto-registers unknown users; the security chain returns 401 without a valid token and lets CORS preflights through |
 | `eureka`, `configserver` | 1 each | Context loads |
 
 Each module also keeps a test-only `src/test/resources/application.properties` that disables the Config Server and Eureka clients, so slice tests never reach the network.
