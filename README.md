@@ -253,6 +253,37 @@ bun install
 bun run dev
 ```
 
+## Running the Tests
+
+Every test is hermetic — no PostgreSQL, MongoDB, RabbitMQ, Keycloak or Gemini call is made. Controllers are tested as `@WebMvcTest` slices and every collaborator is a Mockito mock, so `mvn test` works on a clean checkout with nothing else running.
+
+Run one module:
+
+```bash
+cd backend/userservice
+./mvnw test
+```
+
+Run all backend modules:
+
+```bash
+for m in eureka configserver gateway userservice activityservice aiservice; do
+  (cd backend/$m && ./mvnw -B -ntp test) || exit 1
+done
+```
+
+| Module | Tests | What they cover |
+|---|---|---|
+| `userservice` | 7 | Registration endpoint (success + bean-validation rejections), idempotent re-registration, profile lookup |
+| `activityservice` | 7 | Activity saved and published to RabbitMQ, invalid user rejected, broker failure tolerated, `X-User-ID` header handling |
+| `aiservice` | 6 | Gemini response parsing, fallback recommendation on failure, RabbitMQ listener persisting a recommendation |
+| `gateway` | 4 | `KeycloakUserSyncFilter` derives `X-User-ID` from the JWT and auto-registers unknown users |
+| `eureka`, `configserver` | 1 each | Context loads |
+
+Each module also keeps a test-only `src/test/resources/application.properties` that disables the Config Server and Eureka clients, so slice tests never reach the network.
+
+The frontend has no test suite; CI runs `bun run lint` and `bun run build` for it.
+
 ## Environment Variables
 
 | Variable | Used by | Description |
