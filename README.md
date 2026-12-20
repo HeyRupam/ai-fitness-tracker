@@ -7,24 +7,40 @@ A microservices-based fitness tracking application that logs workouts and delive
 
 ## Architecture
 
+Solid arrows are synchronous HTTP requests; dashed arrows are asynchronous RabbitMQ events.
+
+```mermaid
+flowchart TD
+    Browser["Browser<br/>React 19 SPA"]
+    Keycloak["Keycloak<br/>OAuth2 / OIDC"]
+    Nginx["nginx<br/>serves SPA, proxies /api/*"]
+    Gateway["API Gateway<br/>Spring Cloud Gateway<br/>validates JWT, sets X-User-ID"]
+    UserSvc["User Service"]
+    ActivitySvc["Activity Service"]
+    AiSvc["AI Service"]
+    Postgres[("PostgreSQL<br/>users")]
+    ActivityDb[("MongoDB<br/>fitnessactivity")]
+    AiDb[("MongoDB<br/>fitnessrecomendation")]
+    Rabbit{{"RabbitMQ<br/>fitness.exchange → activity.queue"}}
+    Gemini["Google Gemini API"]
+
+    Browser -->|"1 . login, PKCE code flow"| Keycloak
+    Browser -->|"2 . /api/* with Bearer JWT"| Nginx
+    Nginx --> Gateway
+    Gateway -->|"fetch JWKS, verify signature"| Keycloak
+    Gateway -->|"/api/users/**"| UserSvc
+    Gateway -->|"/api/activities/**"| ActivitySvc
+    Gateway -->|"/api/recomendation/**"| AiSvc
+    ActivitySvc -->|"GET /{id}/validate"| UserSvc
+    UserSvc --- Postgres
+    ActivitySvc --- ActivityDb
+    ActivitySvc -.->|"3 . publish saved activity"| Rabbit
+    Rabbit -.->|"4 . @RabbitListener consumes"| AiSvc
+    AiSvc -->|"5 . generateContent"| Gemini
+    AiSvc --- AiDb
 ```
-Browser
-  │
-  ├─► http://localhost        → React Frontend (nginx)
-  │         │
-  │         └─► /api/*        → Spring Cloud Gateway (JWT validation)
-  │                                     │
-  │                           ┌─────────┼─────────┐
-  │                           ▼         ▼         ▼
-  │                      User Svc  Activity Svc  AI Svc
-  │                      (PostgreSQL) (MongoDB) (MongoDB)
-  │                                     │
-  │                                 RabbitMQ
-  │                                     │
-  │                                   AI Svc ──► Google Gemini
-  │
-  └─► http://localhost:8181   → Keycloak (OAuth2 / PKCE)
-```
+
+All six Spring Boot services register with **Eureka** for discovery (the gateway and Activity Service resolve each other via `lb://` URIs) and read their configuration from the **Config Server**.
 
 ### Services
 
