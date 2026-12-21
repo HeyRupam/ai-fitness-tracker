@@ -40,7 +40,7 @@ flowchart TD
     AiSvc --- AiDb
 ```
 
-All six Spring Boot services register with **Eureka** for discovery (the gateway and Activity Service resolve each other via `lb://` URIs) and read their configuration from the **Config Server**.
+The gateway, User, Activity and AI services register with **Eureka** and pull their configuration from the **Config Server** at startup; Eureka and the Config Server themselves are standalone. The gateway routes to services with `lb://` URIs resolved through Eureka, and both the gateway and the Activity Service call the User Service through a load-balanced `WebClient` (`http://USER-SERVICE`).
 
 ### Services
 
