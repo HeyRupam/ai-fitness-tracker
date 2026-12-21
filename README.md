@@ -5,6 +5,17 @@
 
 A microservices-based fitness tracking application that logs workouts and delivers AI-powered recommendations using Google Gemini. Built with Spring Boot 3.5, Spring Cloud, and a React 19 frontend — all containerized with Docker Compose.
 
+## Features
+
+- **Workout logging** — record an activity (9 types, from running to yoga) with duration, calories, start time and free-form extra metrics, and browse your history in the web app.
+- **AI recommendations** — each saved activity is sent to Google Gemini, which returns an analysis, improvement areas, next-workout suggestions and safety tips for that activity.
+- **Asynchronous processing** — the Activity Service publishes an event to RabbitMQ and returns immediately; the AI Service consumes it in the background, so a slow or failing Gemini call never blocks saving a workout.
+- **Graceful fallback** — if Gemini is unreachable or returns something unparseable, a generic recommendation is stored instead of dropping the event.
+- **OAuth2 login with Keycloak** — the React app signs in with the PKCE authorization-code flow, and the gateway validates the JWT on every request.
+- **Trusted user identity** — the gateway derives the user ID from the token's `sub` claim and overwrites any client-supplied `X-User-ID`, and registers a new user automatically on first login.
+- **Service discovery and central config** — Eureka and a Config Server, with one `docker compose up` to run everything.
+- **Automated tests and CI** — hermetic JUnit 5 tests for the backend services (no databases, broker, Keycloak or Gemini needed), run by GitHub Actions on pushes to `main` and on pull requests.
+
 ## Architecture
 
 Solid arrows are synchronous HTTP requests; dashed arrows are asynchronous RabbitMQ events.
